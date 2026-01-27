@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.llm import generate_follow_up_question
-from src.logging import logger
+from src.logger import logger
 
 app = FastAPI()
 
@@ -28,18 +28,22 @@ async def websocket_endpoint(websocket: WebSocket):
     follow_up_count = 0
 
     try:
+        # Receive text from user
+        user_input = await websocket.receive_text()
+        logger.debug(f"Received from user: {user_input}")
+        
         while follow_up_count < 3:
-            # Receive text from user
-            user_input = await websocket.receive_text()
-            logger.debug(f"Received from user: {user_input}")
-            follow_up_count += 1
-
             # Generate follow-up question
             ai_question = generate_follow_up_question(user_input)
             logger.debug(f"Sending to user: {ai_question}")
 
-            # Send back to UI
+            # Send back to UI and increment count
             await websocket.send_text(ai_question)
+            follow_up_count += 1
+            
+            # Wait for user's answer
+            user_input = await websocket.receive_text()
+            logger.debug(f"Received from user: {user_input}")
 
         # Final message after 3 loops
         await websocket.send_text("Thanks, we have got your data.")
@@ -52,4 +56,4 @@ async def websocket_endpoint(websocket: WebSocket):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app)
