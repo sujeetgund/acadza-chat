@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Follow-up Questions</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>AI Follow-up Questions</h1>
+      <p class="subtitle">
+        Tell us something interesting, and we'll ask you more!
+      </p>
+
+      <div class="content-wrapper">
+        <div class="input-section">
+          <div class="section-title">Input</div>
+
+          <div class="input-group">
+            <label for="userInput">Your sentence:</label>
+            <input
+              type="text"
+              id="userInput"
+              placeholder="Type something interesting..."
+            />
+          </div>
+
+          <button id="launchBtn">Launch</button>
+
+          <div class="status" id="status"></div>
+        </div>
+
+        <div class="conversation-section">
+          <div class="section-title">Conversation</div>
+          <div class="conversation" id="conversation"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
