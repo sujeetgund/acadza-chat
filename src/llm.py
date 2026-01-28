@@ -1,24 +1,9 @@
-import google.genai as genai
 from src.config import settings
+from src.logger import logger
 
-# Configure Gemini model
-client = genai.Client(api_key=settings.GOOGLE_API_KEY)
-model = client.models.get(model=settings.GEMINI_MODEL_NAME)
-
-
-def generate_follow_up_question(user_input: str) -> str:
-    """Generate follow up question based on user input.
-
-    Args:
-        user_input (str): Input text from the user
-
-    Returns:
-        str: The generated follow-up question
-    """
-    prompt = f"Ask a short follow-up question to user that MUST include a significant word from user input: '{user_input}'."
-
-    response = client.models.generate_content(
-        model=settings.GEMINI_MODEL_NAME,
-        contents=prompt,
-    )
-    return response.text
+if settings.GROQ_API_KEY:
+    logger.info("Using Groq LLM model")
+    from src.ai.groq import generate_groq_response as generate_chat_response
+else:
+    logger.info("Using Gemini LLM model")
+    from src.ai.gemini import generate_gemini_response as generate_chat_response

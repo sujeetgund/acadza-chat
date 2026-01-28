@@ -3,7 +3,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.llm import generate_follow_up_question
+from src.llm import generate_chat_response
 from src.logger import logger
 
 app = FastAPI()
@@ -25,35 +25,46 @@ async def root():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
-    follow_up_count = 0
+
+    messages = []
+    logger.info("WebSocket connection established")
 
     try:
-        # Receive text from user
-        user_input = await websocket.receive_text()
-        logger.debug(f"Received from user: {user_input}")
-        
-        while follow_up_count < 3:
-            # Generate follow-up question
-            ai_question = generate_follow_up_question(user_input)
-            logger.debug(f"Sending to user: {ai_question}")
-
-            # Send back to UI and increment count
-            await websocket.send_text(ai_question)
-            follow_up_count += 1
-            
-            # Wait for user's answer
+        while True:
+            # Receive text from user
             user_input = await websocket.receive_text()
             logger.debug(f"Received from user: {user_input}")
 
-        # Final message after 3 loops
-        await websocket.send_text("Thanks, we have got your data.")
-        logger.info("Conversation complete!")
-        await websocket.close()
+            # Add user message to history
+            messages.append({"role": "user", "content": user_input})
+
+            try:
+                # Generate AI response using chat mode
+                ai_response = generate_chat_response(messages)
+                logger.debug(f"Generated response: {ai_response}")
+
+                if ai_response.strip() == "FINAL":
+                    ai_response = "Thanks for sharing!"
+                    await websocket.send_text(ai_response)
+                    break
+
+                # Add AI response to history
+                messages.append({"role": "assistant", "content": ai_response})
+
+                # Send response to UI
+                await websocket.send_text(ai_response)
+            except Exception as e:
+                logger.error(f"Error generating response: {e}")
+                error_msg = f"Error: {str(e)}"
+                await websocket.send_text(error_msg)
 
     except WebSocketDisconnect:
         logger.info("User disconnected")
+    except Exception as e:
+        logger.error(f"WebSocket error: {e}")
 
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app)

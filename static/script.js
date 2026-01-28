@@ -1,34 +1,22 @@
 let ws = null;
-let followUpCount = 0;
 
 const userInput = document.getElementById("userInput");
-const launchBtn = document.getElementById("launchBtn");
+const sendBtn = document.getElementById("sendBtn");
 const conversation = document.getElementById("conversation");
 const status = document.getElementById("status");
 
-launchBtn.addEventListener("click", launch);
-userInput.addEventListener("keypress", (e) => {
-  if (e.key === "Enter" && !launchBtn.disabled) {
-    launch();
-  }
+
+// Add event listeners
+sendBtn.addEventListener("click", () => {
+  sendMessage();
 });
 
-function launch() {
-  const message = userInput.value.trim();
-
-  if (!message) {
-    alert("Please enter a sentence first!");
-    return;
+userInput.addEventListener("keypress", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
   }
-
-  if (!ws) {
-    // First launch - connect WebSocket
-    connectWebSocket();
-  } else {
-    // Subsequent messages
-    sendMessage(message);
-  }
-}
+});
 
 function connectWebSocket() {
   const wsUrl = `ws://${window.location.host}/ws`;
@@ -37,54 +25,69 @@ function connectWebSocket() {
   ws = new WebSocket(wsUrl);
 
   ws.onopen = () => {
-    status.textContent = "Connected! Sending your message...";
-    followUpCount = 0;
-
-    // Send the initial message
-    const message = userInput.value.trim();
-    sendMessage(message);
+    status.textContent = "";
+    sendBtn.disabled = false;
+    userInput.disabled = false;
+    userInput.focus();
   };
 
   ws.onmessage = (event) => {
     const aiResponse = event.data;
-
-    if (aiResponse === "Thanks, we have got your data.") {
-      // Final message
-      addMessage(aiResponse, "final");
-      status.textContent = "Conversation complete!";
-      launchBtn.disabled = true;
-      userInput.disabled = true;
-      ws.close();
-    } else {
-      // Follow-up question
-      followUpCount++;
-      addMessage(aiResponse, "ai");
-      status.textContent = `Follow-up ${followUpCount}/3 - Type your answer and click Launch`;
-      userInput.value = "";
-      userInput.focus();
-      launchBtn.disabled = false;
-    }
+    addMessage(aiResponse, "ai");
+    sendBtn.disabled = false;
+    status.textContent = "";
+    userInput.value = "";
+    userInput.focus();
   };
 
   ws.onerror = (error) => {
     console.error("WebSocket error:", error);
     status.textContent = "Connection error. Please refresh and try again.";
-    launchBtn.disabled = false;
+    sendBtn.disabled = true;
   };
 
   ws.onclose = () => {
     console.log("WebSocket connection closed");
     ws = null;
+    sendBtn.disabled = true;
+    status.textContent = "Disconnected.";
   };
 }
 
-function sendMessage(message) {
-  if (ws && ws.readyState === WebSocket.OPEN) {
+function sendMessage() {
+  const message = userInput.value.trim();
+
+  if (!message) {
+    return;
+  }
+
+  if (!ws || ws.readyState === WebSocket.CLOSED) {
+    console.log("WebSocket not connected, connecting...");
+    // Connect if not connected
+    connectWebSocket();
+
+    // Wait a moment for connection, then send
+    setTimeout(() => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(message);
+        addMessage(message, "user");
+        userInput.value = "";
+        sendBtn.disabled = true;
+      } else {
+        console.log(
+          "WebSocket not ready after timeout. State:",
+          ws?.readyState,
+        );
+      }
+    }, 300);
+  } else if (ws.readyState === WebSocket.OPEN) {
+    // Send immediately if already connected
     ws.send(message);
     addMessage(message, "user");
     userInput.value = "";
-    launchBtn.disabled = true;
-    status.textContent = "Waiting for AI response...";
+    sendBtn.disabled = true;
+  } else {
+    console.log("WebSocket in unexpected state:", ws.readyState);
   }
 }
 
@@ -92,17 +95,11 @@ function addMessage(text, type) {
   const messageDiv = document.createElement("div");
   messageDiv.className = `message ${type}`;
 
-  if (type !== "final") {
-    const label = document.createElement("div");
-    label.className = "message-label";
-    label.textContent = type === "user" ? "You" : "AI";
-    messageDiv.appendChild(label);
-  }
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble";
+  bubble.textContent = text;
 
-  const content = document.createElement("div");
-  content.textContent = text;
-  messageDiv.appendChild(content);
-
+  messageDiv.appendChild(bubble);
   conversation.appendChild(messageDiv);
   conversation.scrollTop = conversation.scrollHeight;
 }
