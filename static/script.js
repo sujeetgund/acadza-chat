@@ -5,7 +5,6 @@ const sendBtn = document.getElementById("sendBtn");
 const conversation = document.getElementById("conversation");
 const status = document.getElementById("status");
 
-
 // Add event listeners
 sendBtn.addEventListener("click", () => {
   sendMessage();
@@ -19,7 +18,8 @@ userInput.addEventListener("keypress", (e) => {
 });
 
 function connectWebSocket() {
-  const wsUrl = `ws://${window.location.host}/ws`;
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const wsUrl = `${protocol}//${window.location.host}/ws`;
   status.textContent = "Connecting...";
 
   ws = new WebSocket(wsUrl);
