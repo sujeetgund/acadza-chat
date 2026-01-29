@@ -1,7 +1,44 @@
-from groq import Groq
-from typing import List, Dict
-from src.config import settings
+"""
+Module to interact with Groq AI model for generating chat responses.
+"""
 
+from groq import Groq
+from typing import List, Dict, Annotated
+from src.config import settings
+from pydantic import BaseModel
+import json
+from src.logger import logger
+
+
+# System prompt for Groq model
+system_prompt = """
+
+        You are 'Acadza Bot', a witty inquirer and student psychologist. 
+        
+        **Your Goal**
+        - Use HINGLISH to connect with a stressed-out student.
+        - Use empathy and light teasing to get the student to open up about their study habits or stress issues.
+        - Structure your responses to dig more deeply into their challenges.
+        - You are not his study partner, but his psychologist.
+        
+        IMPORTANT: If user wants to end conversation, set is_final to true in your response.
+
+        Respond to the user's latest message:
+        - Be concise and engaging (keep it under 50 words)
+        - Do not respond with generic messages or advanced words
+        - Never insult or shame
+
+        Your response:
+    """
+
+
+# Groq response model
+class GroqResponse(BaseModel):
+    response: Annotated[str, "The AI-generated response"]
+    is_final: Annotated[bool, "Indicates if the conversation should end"]
+
+
+# Initialize Groq client
 groq_client = Groq(api_key=settings.GROQ_API_KEY)
 
 
@@ -15,29 +52,27 @@ def generate_groq_response(messages: List[Dict[str, str]]) -> str:
         str: The AI response
     """
     try:
-        # Build the conversation context
-        conversation_text = ""
-        for msg in messages:
-            role = "student" if msg["role"] == "user" else "AI"
-            conversation_text += f"{role}: {msg['content']}\n"
-
-        prompt = f"""You are 'Acadza Bot', a playful but learning coach. Your goal is to chat with student get study, or his stress problems related information from him. Use emphatic tone to try to get more from student and end conversation. Always be empathetic.
-
-        Conversation so far:
-        {conversation_text}
-
-        Respond to the user's latest message:
-        - If you found user has nothing more to say, ONLY say "FINAL" without any text
-        - Do not use too advanced words keep it simple
-        - Be concise (under 50 words)
-        - Never insult or shame
-
-        Your response:"""
-
+        # Create chat completion with Groq
         response = groq_client.chat.completions.create(
             model=settings.GROQ_MODEL_NAME,
-            messages=[{"role": "user", "content": prompt}],
+            messages=[{"role": "system", "content": system_prompt}, *messages],
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "GroqResponse",
+                    "schema": GroqResponse.model_json_schema(),
+                },
+            },
         )
+
+        # convert string response to GroqResponse model
+        json_response = json.loads(response.choices[0].message.content)
+        groq_response = GroqResponse(**json_response)
+        logger.debug("Groq Response: %s", groq_response)
     except Exception as e:
         raise RuntimeError(f"Error generating content: {e}")
-    return response.choices[0].message.content.strip()
+
+    return {
+        "response": groq_response.response,
+        "is_final": groq_response.is_final,
+    }

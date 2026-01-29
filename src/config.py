@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     GROQ_API_KEY: Optional[str] = None
     GROQ_MODEL_NAME: str = "openai/gpt-oss-120b"
 
+    # Validator to ensure at least one API key is provided
     @model_validator(mode="after")
     def check_api_keys(self):
         if not self.GOOGLE_API_KEY and not self.GROQ_API_KEY:
