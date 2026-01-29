@@ -2,9 +2,13 @@
 
 A real-time chat application that connects students with "Acadza Bot," a witty AI psychologist designed to help students manage stress and improve their study habits. The bot uses Hinglish and empathetic responses to create an engaging conversational experience.
 
+
 ## 🎥 Demo
 
 Watch the project in action:
+
+
+https://github.com/user-attachments/assets/0ee0d02b-3916-4a79-89c9-0387dc80e33f
 
 
 ### Screenshots
@@ -28,7 +32,7 @@ Watch the project in action:
 ### Project Structure
 
 ```
-acadza-assignment/
+acadza-chat/
 ├── src/
 │   ├── app.py              # FastAPI application with WebSocket endpoint
 │   ├── config.py           # Configuration management with Pydantic
@@ -253,7 +257,7 @@ ws.onclose = () => {
 1. **Clone the repository**
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/sujeetgund/acadza-chat.git
    cd acadza-assignment
    ```
 
@@ -269,7 +273,7 @@ ws.onclose = () => {
    Using `uv` (recommended):
 
    ```bash
-   uv pip install -e .
+   uv sync
    ```
 
    Using `pip`:
